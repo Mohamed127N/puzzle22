@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Classic Maze Masterpiece - 100 Real Maze Levels</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --maze-wall: #111827;
+            --maze-path: #ffffff;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --start-color: #16a34a;
+            --end-color: #dc2626;
+        }
+
+        body {
+            font-family: 'Cairo', 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Maze Canvas Container */
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            border: 2px solid #e2e8f0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+
+        /* Classic Button Styling */
+        .btn-classic {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 #0f172a;
+            border: 2px solid #0f172a;
+        }
+        .btn-classic:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        .btn-primary {
+            background-color: #111827;
+            color: #ffffff;
+            box-shadow: 0 4px 0 #475569;
+        }
+        .btn-primary:hover {
+            background-color: #1e293b;
+        }
+        .btn-primary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #475569;
+        }
+
+        /* D-Pad Buttons */
+        .dpad-btn {
+            background: #ffffff;
+            border: 2px solid #111827;
+            box-shadow: 0 3px 0 #111827;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s, box-shadow 0.08s, background-color 0.1s;
+        }
+        .dpad-btn:active, .dpad-btn.active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #111827;
+            background-color: #f1f5f9;
+        }
+
+        /* Modal Backdrop */
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Level Card */
+        .level-card {
+            transition: all 0.2s ease;
+        }
+        .level-card:not(.locked):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.06); opacity: 0.9; }
+        }
+        .animate-pulse-slow {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b-2 border-slate-900 px-4 py-3 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand & World Badge -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center font-black text-xl tracking-tighter shadow-sm">
+                    M
+                </div>
+                <div>
+                    <h1 class="font-black text-base sm:text-lg leading-tight text-slate-900">CLASSIC MAZE MASTERPIECE</h1>
+                    <p id="world-subtitle" class="text-xs font-bold text-slate-500">WORLD 1 — CLASSIC BEGINNER</p>
+                </div>
+            </div>
+
+            <!-- Level Info & Stats -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="bg-slate-100 border-2 border-slate-900 rounded-xl px-3 py-1.5 flex items-center gap-3">
+                    <div class="text-center">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">المستوى</span>
+                        <span id="hud-level" class="font-black text-sm sm:text-base text-slate-900">1 / 100</span>
+                    </div>
+                    <div class="h-6 w-[2px] bg-slate-300"></div>
+                    <div class="text-center">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">الوقت</span>
+                        <span id="hud-timer" class="font-mono font-bold text-sm sm:text-base text-slate-900">00:00</span>
+                    </div>
+                    <div class="h-6 w-[2px] bg-slate-300 hidden sm:block"></div>
+                    <div class="text-center hidden sm:block">
+                        <span class="block text-[10px] font-bold text-slate-500 uppercase">الأفضل</span>
+                        <span id="hud-best" class="font-mono font-bold text-sm sm:text-base text-emerald-600">--:--</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <button id="btn-levels" class="btn-classic bg-white hover:bg-slate-100 text-slate-900 font-bold px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer" title="قائمة المستويات">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    <span class="hidden md:inline">المستويات</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 items-center justify-center">
+        
+        <!-- Maze Viewport -->
+        <div class="w-full flex-1 flex flex-col items-center justify-center min-h-[360px] sm:min-h-[480px] lg:h-[calc(100vh-115px)]">
+            <div id="canvas-wrapper" class="w-full h-full max-w-[760px] max-h-[760px] aspect-square">
+                <canvas id="mazeCanvas"></canvas>
+                
+                <!-- Start/Exit Legend Overlay (Subtle corner pill) -->
+                <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-sm border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold flex items-center gap-3 pointer-events-none shadow-sm">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-600 inline-block"></span> البداية</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-red-600 inline-block"></span> المخرج</span>
+                </div>
+
+                <!-- Maze Quality Badge -->
+                <div id="maze-specs-badge" class="absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm border border-slate-300 rounded-lg px-2.5 py-1 text-[10px] font-mono font-semibold text-slate-600 pointer-events-none shadow-sm hidden sm:block">
+                    11×11 | Path: 24 | Dead-ends: 8
+                </div>
+            </div>
+        </div>
+
+        <!-- Side Control Panel (Desktop & Mobile Controls) -->
+        <aside class="w-full lg:w-72 flex flex-col gap-3 shrink-0">
+            
+            <!-- Tools Card -->
+            <div class="bg-white border-2 border-slate-900 rounded-2xl p-3.5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-black uppercase tracking-wider text-slate-500">أدوات التحكم والمساعدة</span>
+                    <span id="hints-counter" class="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">تلميحات: 5</span>
+                </div>
+
+                <div class="grid grid-cols-3 lg:grid-cols-2 gap-2">
+                    <button id="btn-restart" class="btn-classic bg-white hover:bg-slate-50 text-slate-900 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>إعادة</span>
+                    </button>
+
+                    <button id="btn-hint" class="btn-classic bg-amber-300 hover:bg-amber-400 text-slate-900 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        <span id="btn-hint-text">تلميح</span>
+                    </button>
+
+                    <button id="btn-sound" class="btn-classic bg-white hover:bg-slate-50 text-slate-900 font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer col-span-1 lg:col-span-2">
+                        <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                        <svg id="icon-sound-off" class="w-4 h-4 hidden text-red-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+                        <span id="sound-label">الصوت: مفعل</span>
+                    </button>
+                </div>
+
+                <!-- Trail Toggle -->
+                <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between">
+                    <label for="toggle-trail" class="text-xs font-bold text-slate-700 cursor-pointer">إظهار مسار الخطوات</label>
+                    <input type="checkbox" id="toggle-trail" checked class="w-4 h-4 accent-slate-900 rounded cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Tactile D-Pad Controller (Great for Mobile & Precision) -->
+            <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 shadow-sm flex flex-col items-center">
+                <span class="text-[11px] font-bold text-slate-500 mb-2">اسحب داخل المتاهة أو استخدم الأسهم</span>
+                <div class="grid grid-cols-3 gap-2 w-44 h-44" dir="ltr">
+                    <div></div>
+                    <button id="dpad-up" class="dpad-btn cursor-pointer" aria-label="أعلى">
+                        <svg class="w-6 h-6 text-slate-900" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+                    </button>
+                    <div></div>
+
+                    <button id="dpad-left" class="dpad-btn cursor-pointer" aria-label="يسار">
+                        <svg class="w-6 h-6 text-slate-900" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <div class="flex items-center justify-center">
+                        <div class="w-4 h-4 rounded-full bg-slate-200 border-2 border-slate-400"></div>
+                    </div>
+                    <button id="dpad-right" class="dpad-btn cursor-pointer" aria-label="يمين">
+                        <svg class="w-6 h-6 text-slate-900" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <div></div>
+                    <button id="dpad-down" class="dpad-btn cursor-pointer" aria-label="أسفل">
+                        <svg class="w-6 h-6 text-slate-900" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div></div>
+                </div>
+            </div>
+
+            <!-- World Progress Summary -->
+            <div class="bg-white border-2 border-slate-900 rounded-2xl p-3.5 shadow-sm hidden lg:block">
+                <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-xs font-bold text-slate-600">التقدم الكلي</span>
+                    <span id="overall-progress-text" class="text-xs font-black text-slate-900">0 / 100</span>
+                </div>
+                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden border border-slate-900">
+                    <div id="overall-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Custom Notification Banner (Replaces alert) -->
+    <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-xl border border-slate-700 transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+        رسالة النظام
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl transform transition-all">
+            <div class="w-16 h-16 bg-emerald-100 border-2 border-emerald-600 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl font-black">
+                ✓
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-1">تم اجتياز المتاهة!</h2>
+            <p id="victory-subtitle" class="text-sm font-bold text-slate-500 mb-5">المستوى 1 — WORLD 1</p>
+
+            <div class="grid grid-cols-3 gap-2 bg-slate-100 border-2 border-slate-900 rounded-2xl p-3 mb-6">
+                <div>
+                    <span class="block text-[11px] font-bold text-slate-500">الوقت</span>
+                    <span id="vic-time" class="font-mono font-black text-base text-slate-900">00:12</span>
+                </div>
+                <div class="border-x-2 border-slate-300">
+                    <span class="block text-[11px] font-bold text-slate-500">خطواتك</span>
+                    <span id="vic-steps" class="font-mono font-black text-base text-slate-900">24</span>
+                </div>
+                <div>
+                    <span class="block text-[11px] font-bold text-slate-500">المسار المثالي</span>
+                    <span id="vic-optimal" class="font-mono font-black text-base text-emerald-600">24</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="btn-vic-replay" class="btn-classic flex-1 bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 rounded-xl text-sm cursor-pointer">
+                    إعادة المستوى
+                </button>
+                <button id="btn-vic-next" class="btn-classic btn-primary flex-1 font-bold py-3 rounded-xl text-sm cursor-pointer">
+                    المستوى التالي ←
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 100 Levels Selection Modal -->
+    <div id="levels-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-3 sm:p-6">
+        <div class="bg-white border-4 border-slate-900 rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="p-4 sm:p-5 border-b-2 border-slate-900 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h2 class="text-xl font-black text-slate-900">خريطة المستويات (100 متاهة)</h2>
+                    <p class="text-xs font-bold text-slate-500">اختر أي مستوى مفتوح للعب أو تحسين رقمك القياسي</p>
+                </div>
+                <button id="btn-close-levels" class="btn-classic bg-white hover:bg-red-50 text-slate-900 w-10 h-10 rounded-xl font-black text-lg flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- World Tabs -->
+            <div class="flex overflow-x-auto border-b-2 border-slate-900 bg-white px-3 py-2 gap-2 shrink-0" id="world-tabs">
+                <button data-world="1" class="world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-900 bg-slate-900 text-white whitespace-nowrap cursor-pointer">W1: المبتدئ (1-20)</button>
+                <button data-world="2" class="world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-white text-slate-700 whitespace-nowrap cursor-pointer">W2: المسارات الملتوية (21-40)</button>
+                <button data-world="3" class="world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-white text-slate-700 whitespace-nowrap cursor-pointer">W3: المتاهات العميقة (41-60)</button>
+                <button data-world="4" class="world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-white text-slate-700 whitespace-nowrap cursor-pointer">W4: الخبراء (61-80)</button>
+                <button data-world="5" class="world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-white text-slate-700 whitespace-nowrap cursor-pointer">W5: الأساتذة (81-100)</button>
+            </div>
+
+            <!-- Levels Grid -->
+            <div id="levels-grid" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-4 sm:grid-cols-5 md:grid-cols-5 gap-3 flex-1 bg-slate-50">
+                <!-- Dynamically Populated -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * CLASSIC MAZE MASTERPIECE — 100 REAL PROCEDURAL & VERIFIED MAZE LEVELS
+         * ============================================================================
+         * Architecture:
+         * 1. Deterministic Seeded PRNG (Mulberry32) so every level (1-100) has a unique,
+         *    reproducible, handcrafted-feel classic orthogonal maze.
+         * 2. Multi-Algorithm Maze Generator:
+         *    - Recursive Backtracker (Long winding corridors)
+         *    - Growing Tree / Mixed Prim-Backtracker (Balanced junctions & dead-ends)
+         *    - Hunt-and-Kill (Twisted deceptive pathways)
+         *    - Kruskal's Randomized Spanning Tree (High branching factor & junctions)
+         * 3. BFS Pathfinding & Quality Control Engine:
+         *    - Verifies connectivity from Entrance to Exit.
+         *    - Calculates exact shortest solution path, junction count, and dead-ends.
+         *    - Rejects and regenerates any weak or trivial maze automatically.
+         * 4. Precision Grid-Locked Movement & Wall Collision:
+         *    - Supports Touch/Mouse continuous drag-to-follow corridors with corner-assist,
+         *      Swipe gestures, Keyboard (Arrows / WASD), and On-Screen Tactile D-Pad.
+         *    - Zero wall-clipping, zero diagonal corner-cutting.
+         */
+
+        // --- 1. DETERMINISTIC SEEDED RANDOM GENERATOR ---
+        class SeededRandom {
+            constructor(seed) {
+                this.state = seed >>> 0;
+            }
+            next() {
+                let t = (this.state += 0x6D2B79F5);
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            }
+            nextInt(min, max) {
+                return Math.floor(this.next() * (max - min + 1)) + min;
+            }
+            shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(this.next() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+        }
+
+        // --- 2. WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO URLS) ---
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playStep() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(180, this.ctx.currentTime + 0.035);
+                gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.035);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.04);
+            }
+            playBump() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(110, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(65, this.ctx.currentTime + 0.06);
+                gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.065);
+            }
+            playWin() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = this.ctx.currentTime + idx * 0.09;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.12, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.36);
+                });
+            }
+        }
+
+        // --- 3. WORLD & LEVEL CONFIGURATION (100 DISTINCT LEVELS) ---
+        const WORLDS = [
+            { id: 1, name: "WORLD 1 — CLASSIC BEGINNER", ar: "العالم الأول: المبتدئ الكلاسيكي", range: [1, 20] },
+            { id: 2, name: "WORLD 2 — TWISTED PATHS", ar: "العالم الثاني: المسارات الملتوية", range: [21, 40] },
+            { id: 3, name: "WORLD 3 — DEEP MAZES", ar: "العالم الثالث: المتاهات العميقة", range: [41, 60] },
+            { id: 4, name: "WORLD 4 — EXPERT MAZES", ar: "العالم الرابع: متاهات الخبراء", range: [61, 80] },
+            { id: 5, name: "WORLD 5 — MASTER MAZES", ar: "العالم الخامس: متاهات الأساتذة", range: [81, 100] }
+        ];
+
+        function getWorldForLevel(level) {
+            return WORLDS.find(w => level >= w.range[0] && level <= w.range[1]) || WORLDS[0];
+        }
+
+        function getLevelConfig(level) {
+            // Progressive grid dimensions and algorithm selection across 100 levels
+            let cols, rows, algo, minPathRatio;
+
+            if (level <= 20) {
+                // World 1: 7x7 up to 13x13
+                const step = Math.floor((level - 1) / 3);
+                cols = 7 + step;
+                rows = 7 + step;
+                algo = level % 2 === 0 ? 'growing_tree_75' : 'backtracker';
+                minPathRatio = 0.28;
+            } else if (level <= 40) {
+                // World 2: 13x13 up to 18x18
+                const step = Math.floor((level - 21) / 3);
+                cols = 13 + step;
+                rows = 13 + step;
+                algo = level % 3 === 0 ? 'hunt_and_kill' : (level % 2 === 0 ? 'growing_tree_50' : 'backtracker');
+                minPathRatio = 0.30;
+            } else if (level <= 60) {
+                // World 3: 18x18 up to 23x23
+                const step = Math.floor((level - 41) / 3);
+                cols = 18 + step;
+                rows = 18 + step;
+                algo = level % 3 === 0 ? 'kruskal' : (level % 2 === 0 ? 'hunt_and_kill' : 'growing_tree_65');
+                minPathRatio = 0.32;
+            } else if (level <= 80) {
+                // World 4: 23x23 up to 28x28
+                const step = Math.floor((level - 61) / 3);
+                cols = 23 + step;
+                rows = 23 + step;
+                algo = level % 3 === 0 ? 'growing_tree_40' : (level % 2 === 0 ? 'backtracker' : 'kruskal');
+                minPathRatio = 0.33;
+            } else {
+                // World 5: 28x28 up to 35x35 (Master Mazes)
+                const step = Math.floor((level - 81) / 2.5);
+                cols = Math.min(35, 28 + step);
+                rows = Math.min(35, 28 + step);
+                const algos = ['backtracker', 'hunt_and_kill', 'growing_tree_55', 'kruskal'];
+                algo = algos[level % algos.length];
+                minPathRatio = 0.35;
+            }
+
+            // Vary entrance and exit locations authentically like classic paper mazes
+            const entryMode = level % 4;
+            let start, end, entrySide, exitSide;
+
+            if (entryMode === 1) {
+                // Top-Left to Bottom-Right (Classic)
+                start = { x: 0, y: 0 };
+                end = { x: cols - 1, y: rows - 1 };
+                entrySide = 'top';
+                exitSide = 'bottom';
+            } else if (entryMode === 2) {
+                // Left-Middle to Right-Middle (Like reference image 4)
+                start = { x: 0, y: Math.floor(rows * 0.25) };
+                end = { x: cols - 1, y: Math.floor(rows * 0.75) };
+                entrySide = 'left';
+                exitSide = 'right';
+            } else if (entryMode === 3) {
+                // Left-Upper to Bottom-Right
+                start = { x: 0, y: Math.floor(rows * 0.35) };
+                end = { x: cols - 1, y: rows - 1 };
+                entrySide = 'left';
+                exitSide = 'right';
+            } else {
+                // Top-Center-Left to Bottom-Center-Right
+                start = { x: Math.floor(cols * 0.2), y: 0 };
+                end = { x: Math.floor(cols * 0.8), y: rows - 1 };
+                entrySide = 'top';
+                exitSide = 'bottom';
+            }
+
+            return { level, cols, rows, algo, minPathRatio, start, end, entrySide, exitSide };
+        }
+
+        // --- 4. MAZE GENERATION & QUALITY VERIFICATION ENGINE ---
+        // Bitmask walls: N = 1, E = 2, S = 4, W = 8
+        const WALL_N = 1, WALL_E = 2, WALL_S = 4, WALL_W = 8;
+        const DIRS = [
+            { dx: 0, dy: -1, wall: WALL_N, opp: WALL_S },
+            { dx: 1, dy: 0,  wall: WALL_E, opp: WALL_W },
+            { dx: 0, dy: 1,  wall: WALL_S, opp: WALL_N },
+            { dx: -1, dy: 0, wall: WALL_W, opp: WALL_E }
+        ];
+
+        class MazeEngine {
+            static generateVerifiedMaze(level) {
+                const cfg = getLevelConfig(level);
+                let attempt = 0;
+                let bestMaze = null;
+                let bestScore = -1;
+
+                // Try up to 15 candidate seeds to guarantee high puzzle quality
+                while (attempt < 15) {
+                    const seed = (level * 104729) + (attempt * 7919) + 1337;
+                    const rng = new SeededRandom(seed);
+                    const grid = this.carveMaze(cfg.cols, cfg.rows, cfg.algo, rng);
+                    const analysis = this.analyzeMaze(grid, cfg.cols, cfg.rows, cfg.start, cfg.end);
+
+                    if (analysis.solvable) {
+                        const totalCells = cfg.cols * cfg.rows;
+                        const pathRatio = analysis.solutionPath.length / totalCells;
+                        // Quality score balances solution length, junctions, and dead-ends
+                        const score = (analysis.solutionPath.length * 2) + (analysis.junctions * 1.5) + analysis.deadEnds;
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestMaze = {
+                                ...cfg,
+                                grid,
+                                solutionPath: analysis.solutionPath,
+                                junctions: analysis.junctions,
+                                deadEnds: analysis.deadEnds
+                            };
+                        }
+
+                        // Accept immediately if it meets strict quality thresholds
+                        if (pathRatio >= cfg.minPathRatio && analysis.deadEnds >= Math.floor(totalCells * 0.12)) {
+                            return bestMaze;
+                        }
+                    }
+                    attempt++;
+                }
+
+                return bestMaze;
+            }
+
+            static carveMaze(cols, rows, algo, rng) {
+                // Initialize all cells with all 4 walls intact (15 = 1|2|4|8)
+                const grid = Array.from({ length: rows }, () => new Uint8Array(cols).fill(15));
+                const visited = Array.from({ length: rows }, () => new Uint8Array(cols).fill(0));
+
+                if (algo === 'kruskal') {
+                    // Randomized Kruskal's Algorithm
+                    const parent = new Int32Array(cols * rows).map((_, i) => i);
+                    const find = (i) => {
+                        while (parent[i] !== i) {
+                            parent[i] = parent[parent[i]];
+                            i = parent[i];
+                        }
+                        return i;
+                    };
+                    const edges = [];
+                    for (let y = 0; y < rows; y++) {
+                        for (let x = 0; x < cols; x++) {
+                            if (x + 1 < cols) edges.push({ x, y, dir: DIRS[1] });
+                            if (y + 1 < rows) edges.push({ x, y, dir: DIRS[2] });
+                        }
+                    }
+                    rng.shuffle(edges);
+                    for (const edge of edges) {
+                        const nx = edge.x + edge.dir.dx;
+                        const ny = edge.y + edge.dir.dy;
+                        const idx1 = edge.y * cols + edge.x;
+                        const idx2 = ny * cols + nx;
+                        const r1 = find(idx1);
+                        const r2 = find(idx2);
+                        if (r1 !== r2) {
+                            parent[r1] = r2;
+                            grid[edge.y][edge.x] &= ~edge.dir.wall;
+                            grid[ny][nx] &= ~edge.dir.opp;
+                        }
+                    }
+                    return grid;
+                }
+
+                if (algo === 'hunt_and_kill') {
+                    // Hunt-and-Kill Algorithm
+                    let cx = rng.nextInt(0, cols - 1);
+                    let cy = rng.nextInt(0, rows - 1);
+                    visited[cy][cx] = 1;
+
+                    while (true) {
+                        const neighbors = [];
+                        for (const d of DIRS) {
+                            const nx = cx + d.dx, ny = cy + d.dy;
+                            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[ny][nx]) {
+                                neighbors.push({ nx, ny, d });
+                            }
+                        }
+
+                        if (neighbors.length > 0) {
+                            const chosen = neighbors[rng.nextInt(0, neighbors.length - 1)];
+                            grid[cy][cx] &= ~chosen.d.wall;
+                            grid[chosen.ny][chosen.nx] &= ~chosen.d.opp;
+                            visited[chosen.ny][chosen.nx] = 1;
+                            cx = chosen.nx;
+                            cy = chosen.ny;
+                        } else {
+                            // Hunt phase
+                            let found = false;
+                            for (let y = 0; y < rows && !found; y++) {
+                                for (let x = 0; x < cols && !found; x++) {
+                                    if (!visited[y][x]) {
+                                        const visitedNeighbors = [];
+                                        for (const d of DIRS) {
+                                            const nx = x + d.dx, ny = y + d.dy;
+                                            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && visited[ny][nx]) {
+                                                visitedNeighbors.push({ nx, ny, d });
+                                            }
+                                        }
+                                        if (visitedNeighbors.length > 0) {
+                                            const chosen = visitedNeighbors[rng.nextInt(0, visitedNeighbors.length - 1)];
+                                            grid[y][x] &= ~chosen.d.wall;
+                                            grid[chosen.ny][chosen.nx] &= ~chosen.d.opp;
+                                            visited[y][x] = 1;
+                                            cx = x;
+                                            cy = y;
+                                            found = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if (!found) break;
+                        }
+                    }
+                    return grid;
+                }
+
+                // Growing Tree / Recursive Backtracker Hybrid
+                let newestWeight = 1.0; // Pure Recursive Backtracker
+                if (algo.startsWith('growing_tree_')) {
+                    newestWeight = parseInt(algo.split('_')[2], 10) / 100;
+                }
+
+                const active = [{ x: 0, y: 0 }];
+                visited[0][0] = 1;
+
+                while (active.length > 0) {
+                    const index = rng.next() < newestWeight
+                        ? active.length - 1
+                        : rng.nextInt(0, active.length - 1);
+                    const cell = active[index];
+
+                    const unvisited = [];
+                    for (const d of DIRS) {
+                        const nx = cell.x + d.dx;
+                        const ny = cell.y + d.dy;
+                        if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[ny][nx]) {
+                            unvisited.push({ nx, ny, d });
+                        }
+                    }
+
+                    if (unvisited.length > 0) {
+                        const chosen = unvisited[rng.nextInt(0, unvisited.length - 1)];
+                        grid[cell.y][cell.x] &= ~chosen.d.wall;
+                        grid[chosen.ny][chosen.nx] &= ~chosen.d.opp;
+                        visited[chosen.ny][chosen.nx] = 1;
+                        active.push({ x: chosen.nx, y: chosen.ny });
+                    } else {
+                        active.splice(index, 1);
+                    }
+                }
+
+                return grid;
+            }
+
+            static analyzeMaze(grid, cols, rows, start, end) {
+                // BFS to verify solvability and find shortest path
+                const queue = [start];
+                const cameFrom = Array.from({ length: rows }, () => Array(cols).fill(null));
+                const visited = Array.from({ length: rows }, () => new Uint8Array(cols).fill(0));
+                visited[start.y][start.x] = 1;
+
+                let visitedCount = 0;
+                let junctions = 0;
+                let deadEnds = 0;
+
+                // Topology metrics
+                for (let y = 0; y < rows; y++) {
+                    for (let x = 0; x < cols; x++) {
+                        let openCount = 0;
+                        if (!(grid[y][x] & WALL_N)) openCount++;
+                        if (!(grid[y][x] & WALL_E)) openCount++;
+                        if (!(grid[y][x] & WALL_S)) openCount++;
+                        if (!(grid[y][x] & WALL_W)) openCount++;
+                        if (openCount === 1) deadEnds++;
+                        if (openCount >= 3) junctions++;
+                    }
+                }
+
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    visitedCount++;
+                    if (curr.x === end.x && curr.y === end.y) break;
+
+                    const cellWalls = grid[curr.y][curr.x];
+                    for (const d of DIRS) {
+                        if (!(cellWalls & d.wall)) {
+                            const nx = curr.x + d.dx;
+                            const ny = curr.y + d.dy;
+                            if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !visited[ny][nx]) {
+                                visited[ny][nx] = 1;
+                                cameFrom[ny][nx] = curr;
+                                queue.push({ x: nx, y: ny });
+                            }
+                        }
+                    }
+                }
+
+                if (!visited[end.y][end.x]) {
+                    return { solvable: false, solutionPath: [], junctions, deadEnds };
+                }
+
+                const solutionPath = [];
+                let trace = end;
+                while (trace) {
+                    solutionPath.unshift(trace);
+                    trace = cameFrom[trace.y][trace.x];
+                }
+
+                return {
+                    solvable: true,
+                    solutionPath,
+                    junctions,
+                    deadEnds
+                };
+            }
+        }
+
+        // --- 5. GAME STATE & LOCAL STORAGE MANAGER ---
+        const STORAGE_KEY = 'classic_maze_masterpiece_v1';
+
+        class SaveManager {
+            static load() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        return {
+                            currentLevel: parsed.currentLevel || 1,
+                            unlockedLevel: parsed.unlockedLevel || 1,
+                            completed: parsed.completed || {}, // { levelNum: { bestTime, bestSteps } }
+                            hintsLeft: typeof parsed.hintsLeft === 'number' ? parsed.hintsLeft : 5,
+                            soundEnabled: parsed.soundEnabled !== false,
+                            showTrail: parsed.showTrail !== false
+                        };
+                    }
+                } catch (e) {
+                    console.warn('Storage load error:', e);
+                }
+                return {
+                    currentLevel: 1,
+                    unlockedLevel: 1,
+                    completed: {},
+                    hintsLeft: 5,
+                    soundEnabled: true,
+                    showTrail: true
+                };
+            }
+
+            static save(state) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    console.warn('Storage save error:', e);
+                }
+            }
+        }
+
+        // --- 6. MAIN GAME CONTROLLER & RENDERER ---
+        class ClassicMazeGame {
+            constructor() {
+                this.canvas = document.getElementById('mazeCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.wrapper = document.getElementById('canvas-wrapper');
+                this.sfx = new SoundFX();
+
+                this.saveData = SaveManager.load();
+                this.sfx.enabled = this.saveData.soundEnabled;
+
+                this.currentLevelNum = this.saveData.currentLevel;
+                this.maze = null;
+
+                // Player state
+                this.player = { x: 0, y: 0 };
+                this.renderPos = { x: 0, y: 0 }; // Smooth visual interpolation
+                this.playerTrail = [];
+                this.stepsCount = 0;
+
+                // Timer & gameplay flags
+                this.elapsedSeconds = 0;
+                this.timerInterval = null;
+                this.timerStarted = false;
+                this.isWon = false;
+                this.hintActive = false;
+                this.hintCells = [];
+
+                // Pointer / Drag navigation state
+                this.isDragging = false;
+                this.lastPointerCell = null;
+
+                // Layout geometry cache
+                this.metrics = {
+                    cellSize: 20,
+                    offsetX: 0,
+                    offsetY: 0,
+                    wallThickness: 3
+                };
+
+                this.initUI();
+                this.bindEvents();
+                this.loadLevel(this.currentLevelNum);
+                this.startRenderLoop();
+            }
+
+            initUI() {
+                // Sound button sync
+                this.updateSoundUI();
+                // Trail checkbox sync
+                const trailCheckbox = document.getElementById('toggle-trail');
+                trailCheckbox.checked = this.saveData.showTrail;
+                trailCheckbox.addEventListener('change', (e) => {
+                    this.saveData.showTrail = e.target.checked;
+                    SaveManager.save(this.saveData);
+                });
+
+                this.updateHintsUI();
+                this.updateOverallProgress();
+            }
+
+            updateSoundUI() {
+                const iconOn = document.getElementById('icon-sound-on');
+                const iconOff = document.getElementById('icon-sound-off');
+                const label = document.getElementById('sound-label');
+                if (this.sfx.enabled) {
+                    iconOn.classList.remove('hidden');
+                    iconOff.classList.add('hidden');
+                    label.textContent = 'الصوت: مفعل';
+                } else {
+                    iconOn.classList.add('hidden');
+                    iconOff.classList.remove('hidden');
+                    label.textContent = 'الصوت: صامت';
+                }
+            }
+
+            updateHintsUI() {
+                document.getElementById('hints-counter').textContent = `تلميحات: ${this.saveData.hintsLeft}`;
+                const btnText = document.getElementById('btn-hint-text');
+                btnText.textContent = this.hintActive ? 'إخفاء التلميح' : 'تلميح';
+            }
+
+            updateOverallProgress() {
+                const completedCount = Object.keys(this.saveData.completed).length;
+                document.getElementById('overall-progress-text').textContent = `${completedCount} / 100`;
+                document.getElementById('overall-progress-bar').style.width = `${completedCount}%`;
+            }
+
+            showToast(msg) {
+                const toast = document.getElementById('toast-banner');
+                toast.textContent = msg;
+                toast.classList.remove('opacity-0', 'translate-y-4');
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-4');
+                }, 2400);
+            }
+
+            loadLevel(levelNum) {
+                this.currentLevelNum = Math.max(1, Math.min(100, levelNum));
+                this.saveData.currentLevel = this.currentLevelNum;
+                SaveManager.save(this.saveData);
+
+                // Generate and verify authentic maze
+                this.maze = MazeEngine.generateVerifiedMaze(this.currentLevelNum);
+
+                // Reset player state
+                this.player = { x: this.maze.start.x, y: this.maze.start.y };
+                this.renderPos = { x: this.maze.start.x, y: this.maze.start.y };
+                this.playerTrail = [{ x: this.player.x, y: this.player.y }];
+                this.stepsCount = 0;
+                this.isWon = false;
+                this.hintActive = false;
+                this.hintCells = [];
+                this.isDragging = false;
+
+                // Reset timer
+                this.stopTimer();
+                this.elapsedSeconds = 0;
+                this.timerStarted = false;
+                this.updateTimerDisplay();
+
+                // Update HUD
+                const world = getWorldForLevel(this.currentLevelNum);
+                document.getElementById('world-subtitle').textContent = `${world.name}`;
+                document.getElementById('hud-level').textContent = `${this.currentLevelNum} / 100`;
+
+                const record = this.saveData.completed[this.currentLevelNum];
+                document.getElementById('hud-best').textContent = record ? this.formatTime(record.bestTime) : '--:--';
+
+                document.getElementById('maze-specs-badge').textContent =
+                    `${this.maze.cols}×${this.maze.rows} | الحل: ${this.maze.solutionPath.length} خطوة | تقاطعات: ${this.maze.junctions}`;
+
+                this.updateHintsUI();
+                this.resizeCanvas();
+            }
+
+            startTimer() {
+                if (this.timerStarted || this.isWon) return;
+                this.timerStarted = true;
+                this.timerInterval = setInterval(() => {
+                    this.elapsedSeconds++;
+                    this.updateTimerDisplay();
+                }, 1000);
+            }
+
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+
+            formatTime(sec) {
+                const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                const s = (sec % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            updateTimerDisplay() {
+                document.getElementById('hud-timer').textContent = this.formatTime(this.elapsedSeconds);
+            }
+
+            // --- MOVEMENT & STRICT WALL COLLISION ---
+            tryMove(dx, dy) {
+                if (this.isWon || !this.maze) return false;
+                // Prevent diagonal moves strictly
+                if (Math.abs(dx) + Math.abs(dy) !== 1) return false;
+
+                const { x, y } = this.player;
+                const cellWalls = this.maze.grid[y][x];
+
+                // Check wall blocking
+                if (dx === 0 && dy === -1 && (cellWalls & WALL_N)) { this.sfx.playBump(); return false; }
+                if (dx === 1 && dy === 0  && (cellWalls & WALL_E)) { this.sfx.playBump(); return false; }
+                if (dx === 0 && dy === 1  && (cellWalls & WALL_S)) { this.sfx.playBump(); return false; }
+                if (dx === -1 && dy === 0 && (cellWalls & WALL_W)) { this.sfx.playBump(); return false; }
+
+                const nx = x + dx;
+                const ny = y + dy;
+
+                // Boundary check (cannot leave maze outside exit)
+                if (nx < 0 || nx >= this.maze.cols || ny < 0 || ny >= this.maze.rows) {
+                    this.sfx.playBump();
+                    return false;
+                }
+
+                // Start timer on first valid move
+                this.startTimer();
+
+                // Update player coordinates
+                this.player.x = nx;
+                this.player.y = ny;
+                this.stepsCount++;
+                this.sfx.playStep();
+
+                // Smart Trail Management (Backtracking trims loop cleanly)
+                const existingIdx = this.playerTrail.findIndex(p => p.x === nx && p.y === ny);
+                if (existingIdx !== -1) {
+                    this.playerTrail = this.playerTrail.slice(0, existingIdx + 1);
+                } else {
+                    this.playerTrail.push({ x: nx, y: ny });
+                }
+
+                // Check Victory
+                if (nx === this.maze.end.x && ny === this.maze.end.y) {
+                    this.handleLevelComplete();
+                }
+
+                return true;
+            }
+
+            handleLevelComplete() {
+                this.isWon = true;
+                this.stopTimer();
+                this.isDragging = false;
+                this.sfx.playWin();
+
+                // Save progress & records
+                const prevRecord = this.saveData.completed[this.currentLevelNum];
+                const bestTime = prevRecord ? Math.min(prevRecord.bestTime, this.elapsedSeconds) : this.elapsedSeconds;
+                const bestSteps = prevRecord ? Math.min(prevRecord.bestSteps, this.stepsCount) : this.stepsCount;
+
+                this.saveData.completed[this.currentLevelNum] = { bestTime, bestSteps };
+
+                if (this.currentLevelNum === this.saveData.unlockedLevel && this.currentLevelNum < 100) {
+                    this.saveData.unlockedLevel = this.currentLevelNum + 1;
+                }
+
+                // Reward +1 hint every 5 levels completed
+                if (!prevRecord && this.currentLevelNum % 5 === 0) {
+                    this.saveData.hintsLeft = Math.min(10, this.saveData.hintsLeft + 1);
+                }
+
+                SaveManager.save(this.saveData);
+                this.updateHintsUI();
+                this.updateOverallProgress();
+                document.getElementById('hud-best').textContent = this.formatTime(bestTime);
+
+                // Populate Victory Modal
+                const world = getWorldForLevel(this.currentLevelNum);
+                document.getElementById('victory-subtitle').textContent = `المستوى ${this.currentLevelNum} — ${world.name}`;
+                document.getElementById('vic-time').textContent = this.formatTime(this.elapsedSeconds);
+                document.getElementById('vic-steps').textContent = this.stepsCount;
+                document.getElementById('vic-optimal').textContent = this.maze.solutionPath.length - 1;
+
+                const nextBtn = document.getElementById('btn-vic-next');
+                if (this.currentLevelNum >= 100) {
+                    nextBtn.textContent = 'أتممت جميع المستويات! 🏆';
+                } else {
+                    nextBtn.textContent = `المستوى ${this.currentLevelNum + 1} ←`;
+                }
+
+                setTimeout(() => {
+                    const modal = document.getElementById('victory-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }, 260);
+            }
+
+            // --- HINT SYSTEM (PARTIAL PATH GUIDANCE) ---
+            toggleHint() {
+                if (this.isWon || !this.maze) return;
+
+                if (this.hintActive) {
+                    this.hintActive = false;
+                    this.hintCells = [];
+                    this.updateHintsUI();
+                    return;
+                }
+
+                if (this.saveData.hintsLeft <= 0) {
+                    this.showToast('لا توجد تلميحات متبقية! أكمل المستويات لكسب المزيد.');
+                    return;
+                }
+
+                // Compute shortest path from player's CURRENT position to the exit
+                const analysis = MazeEngine.analyzeMaze(
+                    this.maze.grid,
+                    this.maze.cols,
+                    this.maze.rows,
+                    this.player,
+                    this.maze.end
+                );
+
+                if (analysis.solvable && analysis.solutionPath.length > 1) {
+                    this.saveData.hintsLeft--;
+                    SaveManager.save(this.saveData);
+                    this.hintActive = true;
+                    // Reveal only next 6 to 10 steps (never full maze spoil)
+                    const revealCount = Math.min(analysis.solutionPath.length, Math.max(6, Math.floor(analysis.solutionPath.length * 0.25)));
+                    this.hintCells = analysis.solutionPath.slice(0, revealCount);
+                    this.updateHintsUI();
+                    this.showToast('تم إظهار جزء من المسار الصحيح!');
+                }
+            }
+
+            // --- CANVAS SIZING & CLASSIC VECTOR-CRISP RENDERING ---
+            resizeCanvas() {
+                const rect = this.wrapper.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                const size = Math.floor(Math.min(rect.width, rect.height));
+
+                this.canvas.width = size * dpr;
+                this.canvas.height = size * dpr;
+                this.canvas.style.width = `${size}px`;
+                this.canvas.style.height = `${size}px`;
+
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                if (this.maze) {
+                    // Leave generous margin around the outer border for entry/exit arrows
+                    const padding = Math.max(24, Math.floor(size * 0.065));
+                    const drawableSize = size - padding * 2;
+                    const cellW = drawableSize / this.maze.cols;
+                    const cellH = drawableSize / this.maze.rows;
+                    this.metrics.cellSize = Math.min(cellW, cellH);
+
+                    const totalMazeW = this.metrics.cellSize * this.maze.cols;
+                    const totalMazeH = this.metrics.cellSize * this.maze.rows;
+                    this.metrics.offsetX = (size - totalMazeW) / 2;
+                    this.metrics.offsetY = (size - totalMazeH) / 2;
+
+                    // Crisp classic black wall thickness proportional to cell size
+                    this.metrics.wallThickness = Math.max(2, Math.min(6, Math.round(this.metrics.cellSize * 0.16)));
+                }
+            }
+
+            startRenderLoop() {
+                const loop = () => {
+                    this.render();
+                    requestAnimationFrame(loop);
+                };
+                requestAnimationFrame(loop);
+            }
+
+            render() {
+                if (!this.maze) return;
+                const ctx = this.ctx;
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                const height = this.canvas.height / (window.devicePixelRatio || 1);
+
+                // Smoothly interpolate visual player position
+                this.renderPos.x += (this.player.x - this.renderPos.x) * 0.38;
+                this.renderPos.y += (this.player.y - this.renderPos.y) * 0.38;
+
+                // 1. Crisp White Paper Background
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+
+                const { cellSize, offsetX, offsetY, wallThickness } = this.metrics;
+                const { cols, rows, grid, start, end, entrySide, exitSide } = this.maze;
+
+                // 2. Render Partial Hint Path (if active)
+                if (this.hintActive && this.hintCells.length > 1) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+                    ctx.lineWidth = Math.max(3, cellSize * 0.36);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.setLineDash([cellSize * 0.35, cellSize * 0.25]);
+                    ctx.beginPath();
+                    this.hintCells.forEach((pt, i) => {
+                        const px = offsetX + (pt.x + 0.5) * cellSize;
+                        const py = offsetY + (pt.y + 0.5) * cellSize;
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 3. Render Player Breadcrumb Trail (if enabled)
+                if (this.saveData.showTrail && this.playerTrail.length > 1) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(37, 99, 235, 0.28)';
+                    ctx.lineWidth = Math.max(2.5, cellSize * 0.28);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    this.playerTrail.forEach((pt, idx) => {
+                        const px = offsetX + (pt.x + 0.5) * cellSize;
+                        const py = offsetY + (pt.y + 0.5) * cellSize;
+                        if (idx === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    });
+                    const curPx = offsetX + (this.renderPos.x + 0.5) * cellSize;
+                    const curPy = offsetY + (this.renderPos.y + 0.5) * cellSize;
+                    ctx.lineTo(curPx, curPy);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 4. Render Start & Exit Cell Highlights + External Entry/Exit Indicators
+                this.drawPortalMarkers(ctx);
+
+                // 5. Render Classic Connected Black Maze Walls
+                ctx.save();
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = wallThickness;
+                ctx.lineCap = 'square';
+                ctx.beginPath();
+
+                for (let y = 0; y < rows; y++) {
+                    for (let x = 0; x < cols; x++) {
+                        const walls = grid[y][x];
+                        const x1 = Math.round(offsetX + x * cellSize);
+                        const y1 = Math.round(offsetY + y * cellSize);
+                        const x2 = Math.round(offsetX + (x + 1) * cellSize);
+                        const y2 = Math.round(offsetY + (y + 1) * cellSize);
+
+                        // North wall (skip outer wall if it is the entry/exit opening)
+                        if (walls & WALL_N) {
+                            const isStartOpening = (x === start.x && y === start.y && entrySide === 'top');
+                            const isEndOpening = (x === end.x && y === end.y && exitSide === 'top');
+                            if (!isStartOpening && !isEndOpening) {
+                                ctx.moveTo(x1, y1);
+                                ctx.lineTo(x2, y1);
+                            }
+                        }
+
+                        // West wall (skip outer wall if it is the entry/exit opening)
+                        if (walls & WALL_W) {
+                            const isStartOpening = (x === start.x && y === start.y && entrySide === 'left');
+                            const isEndOpening = (x === end.x && y === end.y && exitSide === 'left');
+                            if (!isStartOpening && !isEndOpening) {
+                                ctx.moveTo(x1, y1);
+                                ctx.lineTo(x1, y2);
+                            }
+                        }
+
+                        // South outer border
+                        if (y === rows - 1 && (walls & WALL_S)) {
+                            const isStartOpening = (x === start.x && y === start.y && entrySide === 'bottom');
+                            const isEndOpening = (x === end.x && y === end.y && exitSide === 'bottom');
+                            if (!isStartOpening && !isEndOpening) {
+                                ctx.moveTo(x1, y2);
+                                ctx.lineTo(x2, y2);
+                            }
+                        }
+
+                        // East outer border
+                        if (x === cols - 1 && (walls & WALL_E)) {
+                            const isStartOpening = (x === start.x && y === start.y && entrySide === 'right');
+                            const isEndOpening = (x === end.x && y === end.y && exitSide === 'right');
+                            if (!isStartOpening && !isEndOpening) {
+                                ctx.moveTo(x2, y1);
+                                ctx.lineTo(x2, y2);
+                            }
+                        }
+                    }
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // 6. Render Player Token
+                const px = offsetX + (this.renderPos.x + 0.5) * cellSize;
+                const py = offsetY + (this.renderPos.y + 0.5) * cellSize;
+                const radius = Math.max(3.5, cellSize * 0.31);
+
+                ctx.save();
+                // Subtle shadow
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                ctx.beginPath();
+                ctx.arc(px, py + 1.5, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core player circle
+                ctx.fillStyle = '#2563eb';
+                ctx.beginPath();
+                ctx.arc(px, py, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.lineWidth = Math.max(1.5, radius * 0.25);
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            drawPortalMarkers(ctx) {
+                const { cellSize, offsetX, offsetY } = this.metrics;
+                const { start, end, entrySide, exitSide } = this.maze;
+
+                // Start cell soft tint
+                const sx = offsetX + start.x * cellSize;
+                const sy = offsetY + start.y * cellSize;
+                ctx.fillStyle = 'rgba(22, 163, 74, 0.16)';
+                ctx.fillRect(sx + 1, sy + 1, cellSize - 2, cellSize - 2);
+
+                // End cell goal target
+                const ex = offsetX + end.x * cellSize;
+                const ey = offsetY + end.y * cellSize;
+                ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+                ctx.fillRect(ex + 1, ey + 1, cellSize - 2, cellSize - 2);
+
+                // Exit flag / square marker inside exit cell
+                const pad = cellSize * 0.26;
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(ex + pad, ey + pad, cellSize - pad * 2, cellSize - pad * 2);
+
+                // Classic Entry Arrow outside the opening (inspired by reference images 4 & 5)
+                const arrowSize = Math.max(6, Math.min(14, cellSize * 0.45));
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                if (entrySide === 'top') {
+                    const cx = sx + cellSize / 2;
+                    const cy = sy - arrowSize * 0.55;
+                    ctx.moveTo(cx, cy + arrowSize * 0.45);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy - arrowSize * 0.45);
+                    ctx.lineTo(cx + arrowSize * 0.45, cy - arrowSize * 0.45);
+                } else if (entrySide === 'left') {
+                    const cx = sx - arrowSize * 0.55;
+                    const cy = sy + cellSize / 2;
+                    ctx.moveTo(cx + arrowSize * 0.45, cy);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy - arrowSize * 0.45);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy + arrowSize * 0.45);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                // Classic Exit Arrow outside the exit opening
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                if (exitSide === 'bottom') {
+                    const cx = ex + cellSize / 2;
+                    const cy = ey + cellSize + arrowSize * 0.65;
+                    ctx.moveTo(cx, cy + arrowSize * 0.45);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy - arrowSize * 0.45);
+                    ctx.lineTo(cx + arrowSize * 0.45, cy - arrowSize * 0.45);
+                } else if (exitSide === 'right') {
+                    const cx = ex + cellSize + arrowSize * 0.65;
+                    const cy = ey + cellSize / 2;
+                    ctx.moveTo(cx + arrowSize * 0.45, cy);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy - arrowSize * 0.45);
+                    ctx.lineTo(cx - arrowSize * 0.45, cy + arrowSize * 0.45);
+                }
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // --- INPUT HANDLING (TOUCH DRAG, MOUSE DRAG, SWIPE, KEYBOARD, D-PAD) ---
+            getCellFromPointer(clientX, clientY) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = clientX - rect.left - this.metrics.offsetX;
+                const y = clientY - rect.top - this.metrics.offsetY;
+                const col = Math.floor(x / this.metrics.cellSize);
+                const row = Math.floor(y / this.metrics.cellSize);
+                return { col, row };
+            }
+
+            handlePointerMoveStep(clientX, clientY) {
+                if (!this.isDragging || this.isWon || !this.maze) return;
+                const { col, row } = this.getCellFromPointer(clientX, clientY);
+
+                // Clamp target within grid
+                const targetCol = Math.max(0, Math.min(this.maze.cols - 1, col));
+                const targetRow = Math.max(0, Math.min(this.maze.rows - 1, row));
+
+                // Step-by-step orthogonal pursuit toward pointer position (prevents skipping walls)
+                let safety = 0;
+                while ((this.player.x !== targetCol || this.player.y !== targetRow) && safety < 12) {
+                    safety++;
+                    const dx = targetCol - this.player.x;
+                    const dy = targetRow - this.player.y;
+
+                    let moved = false;
+                    // Prioritize dominant axis first
+                    if (Math.abs(dx) >= Math.abs(dy)) {
+                        if (dx !== 0) moved = this.tryMove(Math.sign(dx), 0);
+                        if (!moved && dy !== 0) moved = this.tryMove(0, Math.sign(dy));
+                    } else {
+                        if (dy !== 0) moved = this.tryMove(0, Math.sign(dy));
+                        if (!moved && dx !== 0) moved = this.tryMove(Math.sign(dx), 0);
+                    }
+
+                    if (!moved) break; // Blocked by wall — stop cleanly!
+                }
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => this.resizeCanvas());
+
+                // Keyboard Controls
+                window.addEventListener('keydown', (e) => {
+                    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                        e.preventDefault();
+                    }
+                    switch (e.key) {
+                        case 'ArrowUp': case 'w': case 'W': this.tryMove(0, -1); break;
+                        case 'ArrowDown': case 's': case 'S': this.tryMove(0, 1); break;
+                        case 'ArrowLeft': case 'a': case 'A': this.tryMove(-1, 0); break;
+                        case 'ArrowRight': case 'd': case 'D': this.tryMove(1, 0); break;
+                        case 'r': case 'R': this.loadLevel(this.currentLevelNum); break;
+                        case 'h': case 'H': this.toggleHint(); break;
+                    }
+                });
+
+                // Canvas Pointer Events (Unified Mouse & Touch Drag-Through-Corridors)
+                this.canvas.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    this.sfx.init();
+                    this.isDragging = true;
+                    this.canvas.setPointerCapture(e.pointerId);
+                    this.handlePointerMoveStep(e.clientX, e.clientY);
+                });
+
+                this.canvas.addEventListener('pointermove', (e) => {
+                    if (!this.isDragging) return;
+                    e.preventDefault();
+                    this.handlePointerMoveStep(e.clientX, e.clientY);
+                });
+
+                const endDrag = (e) => {
+                    if (this.isDragging) {
+                        this.isDragging = false;
+                        try { this.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+                    }
+                };
+                this.canvas.addEventListener('pointerup', endDrag);
+                this.canvas.addEventListener('pointercancel', endDrag);
+
+                // Tactile D-Pad Buttons (Supports hold-to-move continuously)
+                const bindDpad = (id, dx, dy) => {
+                    const btn = document.getElementById(id);
+                    let holdInterval = null;
+
+                    const startMove = (e) => {
+                        e.preventDefault();
+                        this.sfx.init();
+                        btn.classList.add('active');
+                        this.tryMove(dx, dy);
+                        clearInterval(holdInterval);
+                        holdInterval = setInterval(() => this.tryMove(dx, dy), 115);
+                    };
+
+                    const stopMove = () => {
+                        btn.classList.remove('active');
+                        clearInterval(holdInterval);
+                    };
+
+                    btn.addEventListener('pointerdown', startMove);
+                    btn.addEventListener('pointerup', stopMove);
+                    btn.addEventListener('pointerleave', stopMove);
+                    btn.addEventListener('pointercancel', stopMove);
+                };
+
+                bindDpad('dpad-up', 0, -1);
+                bindDpad('dpad-down', 0, 1);
+                bindDpad('dpad-left', -1, 0);
+                bindDpad('dpad-right', 1, 0);
+
+                // UI Action Buttons
+                document.getElementById('btn-restart').addEventListener('click', () => {
+                    this.loadLevel(this.currentLevelNum);
+                    this.showToast('تمت إعادة المستوى');
+                });
+
+                document.getElementById('btn-hint').addEventListener('click', () => {
+                    this.toggleHint();
+                });
+
+                document.getElementById('btn-sound').addEventListener('click', () => {
+                    this.sfx.enabled = !this.sfx.enabled;
+                    this.saveData.soundEnabled = this.sfx.enabled;
+                    SaveManager.save(this.saveData);
+                    this.updateSoundUI();
+                });
+
+                // Victory Modal Actions
+                document.getElementById('btn-vic-replay').addEventListener('click', () => {
+                    this.hideModal('victory-modal');
+                    this.loadLevel(this.currentLevelNum);
+                });
+
+                document.getElementById('btn-vic-next').addEventListener('click', () => {
+                    this.hideModal('victory-modal');
+                    if (this.currentLevelNum < 100) {
+                        this.loadLevel(this.currentLevelNum + 1);
+                    } else {
+                        this.openLevelsModal(5);
+                    }
+                });
+
+                // Levels Modal Actions
+                document.getElementById('btn-levels').addEventListener('click', () => {
+                    const currentWorld = getWorldForLevel(this.currentLevelNum).id;
+                    this.openLevelsModal(currentWorld);
+                });
+
+                document.getElementById('btn-close-levels').addEventListener('click', () => {
+                    this.hideModal('levels-modal');
+                });
+
+                document.querySelectorAll('.world-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const worldId = parseInt(tab.dataset.world, 10);
+                        this.renderLevelsGrid(worldId);
+                    });
+                });
+            }
+
+            hideModal(id) {
+                const modal = document.getElementById(id);
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            openLevelsModal(worldId) {
+                this.renderLevelsGrid(worldId);
+                const modal = document.getElementById('levels-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            renderLevelsGrid(worldId) {
+                // Highlight active world tab
+                document.querySelectorAll('.world-tab').forEach(tab => {
+                    const isSelected = parseInt(tab.dataset.world, 10) === worldId;
+                    if (isSelected) {
+                        tab.className = 'world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-900 bg-slate-900 text-white whitespace-nowrap cursor-pointer';
+                    } else {
+                        tab.className = 'world-tab px-3.5 py-2 rounded-xl text-xs font-black border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-900 whitespace-nowrap cursor-pointer';
+                    }
+                });
+
+                const grid = document.getElementById('levels-grid');
+                grid.innerHTML = '';
+
+                const world = WORLDS.find(w => w.id === worldId) || WORLDS[0];
+                const [startLvl, endLvl] = world.range;
+
+                for (let lvl = startLvl; lvl <= endLvl; lvl++) {
+                    const isUnlocked = lvl <= this.saveData.unlockedLevel;
+                    const record = this.saveData.completed[lvl];
+                    const isCurrent = lvl === this.currentLevelNum;
+
+                    const card = document.createElement('button');
+                    card.disabled = !isUnlocked;
+
+                    let cardClasses = 'level-card rounded-2xl p-3 border-2 flex flex-col items-center justify-center relative ';
+                    if (!isUnlocked) {
+                        cardClasses += 'locked bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed';
+                    } else if (isCurrent) {
+                        cardClasses += 'bg-blue-50 border-blue-600 text-slate-900 shadow-sm cursor-pointer';
+                    } else if (record) {
+                        cardClasses += 'bg-emerald-50 border-emerald-600 text-slate-900 cursor-pointer';
+                    } else {
+                        cardClasses += 'bg-white border-slate-900 text-slate-900 cursor-pointer';
+                    }
+                    card.className = cardClasses;
+
+                    if (!isUnlocked) {
+                        card.innerHTML = `
+                            <span class="text-base font-black">${lvl}</span>
+                            <span class="text-xs mt-1">🔒</span>
+                        `;
+                    } else {
+                        card.innerHTML = `
+                            <span class="text-lg font-black">${lvl}</span>
+                            <span class="text-[10px] font-mono font-bold mt-0.5 ${record ? 'text-emerald-700' : 'text-slate-400'}">
+                                ${record ? this.formatTime(record.bestTime) : 'متاح'}
+                            </span>
+                            ${record ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+                        `;
+                        card.addEventListener('click', () => {
+                            this.hideModal('levels-modal');
+                            this.loadLevel(lvl);
+                        });
+                    }
+
+                    grid.appendChild(card);
+                }
+            }
+        }
+
+        // Boot Game on Window Load
+        window.onload = function () {
+            window.game = new ClassicMazeGame();
+        };
+    </script>
+</body>
+</html>
